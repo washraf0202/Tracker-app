@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #efece3;
+    --surface: #ffffff;
+    --surface-raised: #fbf9f4;
+    --ink: #22262b;
+    --ink-soft: #656b63;
+    --ink-faint: #9a9d92;
+    --accent: #1f6e5c;
+    --accent-ink: #0f4538;
+    --accent-soft: #e2efe8;
+    --gold: #a9842f;
+    --gold-soft: #f3ebd4;
+    --line: #ddd6c4;
+    --danger: #a4442f;
+    --danger-soft: #f3e4de;
+    --shadow: 0 1px 2px rgba(34,38,32,0.06), 0 4px 16px rgba(34,38,32,0.06);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1a1d1a;--surface:#232722;--surface-raised:#2a2e28;--ink:#eef0e6;--ink-soft:#a3a89b;--ink-faint:#71756b;--accent:#57b79b;--accent-ink:#bfe9d9;--accent-soft:#223129;--gold:#d9b35c;--gold-soft:#332c1b;--line:#383c34;--danger:#d9846f;--danger-soft:#3a2621;--shadow:0 1px 2px rgba(0,0,0,0.3),0 4px 20px rgba(0,0,0,0.35); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    color: var(--ink);
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .masthead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+  .masthead h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+
+  .name-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; margin-bottom: 18px;
+  }
+  .name-bar label { font-size: 12.5px; color: var(--ink-soft); flex: none; }
+  .name-bar input {
+    flex: 1; border: none; background: transparent; color: var(--ink);
+    font-family: inherit; font-size: 14px; min-width: 0;
+  }
+  .name-bar input:focus { outline: none; }
+  .name-bar .saved { font-size: 11px; color: var(--accent); flex: none; opacity: 0; transition: opacity 0.3s; }
+  .name-bar .saved.show { opacity: 1; }
+
+  .month-bar { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 18px; }
+  .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .month-nav button { background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink); width: 34px; height: 34px; border-radius: 10px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .month-nav button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .month-nav .month-label { font-size: 19px; font-weight: 600; text-align: center; flex: 1; }
+  .month-total-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .month-total-row .label { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .month-total-row .amount { font-family: 'Fraunces', Georgia, serif; font-size: 28px; font-weight: 600; color: var(--gold); }
+
+  .cat-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cat-chip { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 9px 4px 7px; border-radius: 100px; background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink-soft); }
+  .cat-chip .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .cat-chip .amt { color: var(--ink); font-weight: 600; }
+
+  .day-list { display: flex; flex-direction: column; gap: 8px; }
+  .day-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .day-head { display: flex; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; user-select: none; }
+  .day-head:hover { background: var(--surface-raised); }
+  .day-date { display: flex; flex-direction: column; align-items: center; width: 42px; flex: none; }
+  .day-date .dow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); }
+  .day-date .dom { font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600; line-height: 1.1; }
+  .day-info { flex: 1; min-width: 0; }
+  .day-info .count { font-size: 12.5px; color: var(--ink-soft); }
+  .day-info .count.empty { color: var(--ink-faint); font-style: italic; }
+  .day-total { font-weight: 600; font-size: 16px; color: var(--ink); flex: none; }
+  .day-total.zero { color: var(--ink-faint); font-weight: 500; }
+  .chev { flex: none; color: var(--ink-faint); transition: transform 0.15s ease; font-size: 12px; }
+  .day-card.open .chev { transform: rotate(90deg); }
+  .day-body { display: none; border-top: 1px solid var(--line); padding: 12px 16px 16px; }
+  .day-card.open .day-body { display: block; }
+
+  .entry-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .entry-row:last-of-type { border-bottom: none; }
+  .entry-cat-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .entry-desc { flex: 1; min-width: 0; }
+  .entry-desc .d { font-weight: 500; }
+  .entry-desc .meta { font-size: 11.5px; color: var(--ink-faint); margin-top: 1px; }
+  .entry-amt { font-weight: 600; flex: none; }
+  .entry-del { flex: none; background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 15px; padding: 2px 4px; border-radius: 6px; line-height: 1; }
+  .entry-del:hover { color: var(--danger); background: var(--danger-soft); }
+
+  .add-form { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .add-form .row { display: flex; gap: 8px; }
+  .add-form input, .add-form select { background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink); border-radius: 9px; padding: 9px 10px; font-family: inherit; font-size: 14px; width: 100%; }
+  .add-form input:focus, .add-form select:focus { outline: none; border-color: var(--accent); }
+  .add-form input[name="amount"] { max-width: 110px; font-variant-numeric: tabular-nums; }
+  .add-form select { max-width: 140px; flex: none; }
+  .add-form button { background: var(--accent); color: #fff; border: none; border-radius: 9px; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; flex: none; }
+  .add-form button:hover { background: var(--accent-ink); }
+  .add-form button:disabled { opacity: 0.5; cursor: default; }
+  .form-err { font-size: 12px; color: var(--danger); min-height: 14px; }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--ink-soft); }
+
+  .sync-note { text-align: center; font-size: 12px; color: var(--ink-faint); margin-top: 18px; }
+  .sync-note.err { color: var(--danger); }
+
+  #lockOverlay {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+  }
+  .lock-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 28px 24px; max-width: 320px; width: 100%; text-align: center;
+  }
+  .lock-card h2 { font-size: 19px; margin-bottom: 6px; }
+  .lock-card p { font-size: 13px; color: var(--ink-soft); margin: 0 0 16px; }
+  .lock-card input {
+    width: 100%; text-align: center; font-size: 20px; letter-spacing: 0.08em;
+    background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 9px; padding: 10px; font-family: inherit; margin-bottom: 10px;
+  }
+  .lock-card input:focus { outline: none; border-color: var(--accent); }
+  .lock-card button {
+    width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 9px;
+    padding: 10px; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  .lock-card button:hover { background: var(--accent-ink); }
+  .lock-card .lock-err { font-size: 12px; color: var(--danger); min-height: 16px; margin-top: 8px; }
+  #app { display: none; }
+
+  .view-switcher { position: relative; }
+  .view-btn {
+    display: flex; align-items: baseline; gap: 6px; background: none; border: none; cursor: pointer;
+    color: var(--ink); font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600;
+    letter-spacing: -0.01em; padding: 0;
+  }
+  .view-btn .caret { font-family: 'Figtree', sans-serif; font-size: 11px; color: var(--ink-faint); }
+  .view-menu {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; min-width: 260px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .view-menu[hidden] { display: none; }
+  .view-menu button {
+    display: block; width: 100%; text-align: left; background: none; border: none; cursor: pointer;
+    color: var(--ink); font-family: 'Figtree', sans-serif; font-size: 14px; font-weight: 600;
+    padding: 9px 10px; border-radius: 9px;
+  }
+  .view-menu button:hover, .view-menu button.active { background: var(--accent-soft); }
+  .view-menu button small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
+  #budgetFrame { width: 100%; max-width: 640px; margin: 0 auto; display: none; border: none; height: 800px; }
+</style>
+</head>
+<body>
+<div id="lockOverlay">
+  <div class="lock-card">
+    <h2>🔒 The Ledger</h2>
+    <p>Enter the group passcode to continue</p>
+    <form id="lockForm">
+      <input id="lockInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Passcode" required>
+      <button type="submit">Unlock</button>
+      <div class="lock-err" id="lockErr"></div>
+    </form>
+  </div>
+</div>
+<div class="wrap" id="app">
+  <div class="masthead">
+    <div class="view-switcher">
+      <button type="button" class="view-btn" id="viewBtn"><span id="viewTitle">🧾 The Ledger</span><span class="caret">▼</span></button>
+      <div class="view-menu" id="viewMenu" hidden>
+        <button type="button" data-view="ledger">🧾 The Ledger<small>Day-to-day spending</small></button>
+        <button type="button" data-view="budget">💷 The Budget<small>Income, bills, savings &amp; living money</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="name-bar">
+    <label for="nameInput">Your name</label>
+    <input id="nameInput" type="text" maxlength="40" placeholder="e.g. Waqar">
+    <span class="saved" id="nameSaved">saved</span>
+  </div>
+
+  <div class="month-bar">
+    <div class="month-nav">
+      <button id="prevMonth" aria-label="Previous month">&#8592;</button>
+      <div class="month-label num" id="monthLabel">December 2026</div>
+      <button id="nextMonth" aria-label="Next month">&#8594;</button>
+    </div>
+    <div class="month-total-row">
+      <span class="label">Month total</span>
+      <span class="amount num" id="monthTotal">£0.00</span>
+    </div>
+    <div class="cat-strip" id="catStrip"></div>
+  </div>
+
+  <div class="day-list" id="dayList"></div>
+  <div class="sync-note" id="syncNote"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var SUPABASE_URL = "https://xdrxnpaihmtvvjpsfgzd.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_al04Pe9jpdfs6BhTMkyjMg_yNQOcXKb";
+  var PASSCODE_HASH = "9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0"; // default passcode: 0000 — change this, see README
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function sha256Hex(text) {
+    var enc = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+
+  function startApp() {
+    document.getElementById("lockOverlay").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    render();
+    loadEntries();
+    subscribeRealtime();
+    initViewSwitcher();
+  }
+
+  function initLock() {
+    var unlocked = false;
+    try { unlocked = localStorage.getItem("ledger_unlocked") === "yes"; } catch (e) {}
+    if (unlocked) { startApp(); return; }
+
+    var form = document.getElementById("lockForm");
+    var input = document.getElementById("lockInput");
+    var err = document.getElementById("lockErr");
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      err.textContent = "";
+      sha256Hex(input.value).then(function (hash) {
+        if (hash === PASSCODE_HASH) {
+          try { localStorage.setItem("ledger_unlocked", "yes"); } catch (e) {}
+          startApp();
+        } else {
+          err.textContent = "Wrong passcode — try again.";
+          input.value = "";
+          input.focus();
+        }
+      });
+    });
+  }
+
+  function initViewSwitcher() {
+    var btn = document.getElementById("viewBtn");
+    var menu = document.getElementById("viewMenu");
+    var titleEl = document.getElementById("viewTitle");
+    var appEl = document.getElementById("app");
+    var frame = null;
+
+    function ensureFrame() {
+      if (frame) return frame;
+      frame = document.createElement("iframe");
+      frame.id = "budgetFrame";
+      frame.src = "budget.html";
+      frame.setAttribute("scrolling", "no");
+      document.body.appendChild(frame);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "budget-height" && frame && ev.source === frame.contentWindow && ev.data.height > 0) {
+          frame.style.height = ev.data.height + "px";
+        }
+      });
+      return frame;
+    }
+
+    function setView(view) {
+      try { localStorage.setItem("ledger_view", view); } catch (e) {}
+      titleEl.textContent = view === "budget" ? "💷 The Budget" : "🧾 The Ledger";
+      menu.querySelectorAll("button[data-view]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-view") === view);
+      });
+      if (view === "budget") {
+        appEl.style.display = "none";
+        ensureFrame().style.display = "block";
+      } else {
+        appEl.style.display = "block";
+        if (frame) frame.style.display = "none";
+      }
+    }
+
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      menu.hidden = !menu.hidden;
+    });
+    menu.querySelectorAll("button[data-view]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        setView(b.getAttribute("data-view"));
+        menu.hidden = true;
+      });
+    });
+    document.addEventListener("click", function (ev) {
+      if (!menu.hidden && !menu.contains(ev.target) && ev.target !== btn) menu.hidden = true;
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") menu.hidden = true;
+    });
+
+    var startView = "ledger";
+    try { startView = localStorage.getItem("ledger_view") || "ledger"; } catch (e) {}
+    setView(startView);
+  }
+
+  var CATS = [
+    { id: "food",      label: "Food",      color: "#1f6e5c" },
+    { id: "transport",  label: "Transport", color: "#3f6ea0" },
+    { id: "bills",     label: "Bills",     color: "#a4442f" },
+    { id: "shopping",  label: "Shopping",  color: "#a9842f" },
+    { id: "fun",       label: "Fun",       color: "#7a4f9e" },
+    { id: "other",     label: "Other",     color: "#7a7f74" }
+  ];
+  function catInfo(id) { return CATS.filter(function (c) { return c.id === id; })[0] || null; }
+
+  var CURRENCY = "£";
+  function fmt(n) {
+    var sign = n < 0 ? "-" : "";
+    n = Math.abs(n);
+    return sign + CURRENCY + n.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, "$&,");
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function dateKey(y, m, d) { return y + "-" + pad2(m + 1) + "-" + pad2(d); }
+  var MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DOW_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  var today = new Date();
+  var viewYear = today.getFullYear();
+  var viewMonth = today.getMonth();
+  var openDay = dateKey(viewYear, viewMonth, today.getDate());
+
+  var entries = [];
+  var dbReady = false, dbError = null;
+
+  var elMonthLabel = document.getElementById("monthLabel");
+  var elMonthTotal = document.getElementById("monthTotal");
+  var elCatStrip = document.getElementById("catStrip");
+  var elDayList = document.getElementById("dayList");
+  var elSyncNote = document.getElementById("syncNote");
+  var elNameInput = document.getElementById("nameInput");
+  var elNameSaved = document.getElementById("nameSaved");
+
+  try { elNameInput.value = localStorage.getItem("ledger_name") || ""; } catch (e) {}
+  var nameSaveTimer = null;
+  elNameInput.addEventListener("input", function () {
+    clearTimeout(nameSaveTimer);
+    nameSaveTimer = setTimeout(function () {
+      try { localStorage.setItem("ledger_name", elNameInput.value.trim()); } catch (e) {}
+      elNameSaved.classList.add("show");
+      setTimeout(function () { elNameSaved.classList.remove("show"); }, 1200);
+    }, 400);
+  });
+  function myName() { return elNameInput.value.trim(); }
+
+  document.getElementById("prevMonth").addEventListener("click", function () {
+    viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    render();
+  });
+  document.getElementById("nextMonth").addEventListener("click", function () {
+    viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    render();
+  });
+
+  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+  function entriesForDay(key) { return entries.filter(function (e) { return e.date === key; }); }
+  function monthEntries() {
+    var prefix = viewYear + "-" + pad2(viewMonth + 1);
+    return entries.filter(function (e) { return e.date && e.date.indexOf(prefix) === 0; });
+  }
+  function categoryBreakdown(list) {
+    var totals = {};
+    list.forEach(function (e) {
+      var key = e.category || "_none";
+      totals[key] = (totals[key] || 0) + e.amount;
+    });
+    return totals;
+  }
+  function renderCatStrip(list) {
+    var totals = categoryBreakdown(list);
+    var keys = Object.keys(totals).filter(function (k) { return k !== "_none"; });
+    keys.sort(function (a, b) { return totals[b] - totals[a]; });
+    if (!keys.length) { elCatStrip.innerHTML = ""; return; }
+    elCatStrip.innerHTML = keys.map(function (k) {
+      var info = catInfo(k);
+      var label = info ? info.label : k;
+      var color = info ? info.color : "#888";
+      return '<div class="cat-chip"><span class="dot" style="background:' + color + '"></span>' +
+        escapeHtml(label) + ' <span class="amt num">' + fmt(totals[k]) + '</span></div>';
+    }).join("");
+  }
+
+  function render() {
+    elMonthLabel.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
+    var mEntries = monthEntries();
+    var monthTotal = mEntries.reduce(function (s, e) { return s + e.amount; }, 0);
+    elMonthTotal.textContent = fmt(monthTotal);
+    renderCatStrip(mEntries);
+
+    if (!dbReady && !dbError) {
+      elDayList.innerHTML = '<div class="empty-state">Loading the ledger…</div>';
+      return;
+    }
+
+    var nDays = daysInMonth(viewYear, viewMonth);
+    var html = "";
+    for (var d = 1; d <= nDays; d++) {
+      var key = dateKey(viewYear, viewMonth, d);
+      var dayEntries = entriesForDay(key);
+      dayEntries.sort(function (a, b) { return (a.created_at_ms || 0) - (b.created_at_ms || 0); });
+      var dayTotal = dayEntries.reduce(function (s, e) { return s + e.amount; }, 0);
+      var isOpen = openDay === key;
+      var dow = new Date(viewYear, viewMonth, d).getDay();
+
+      html += '<div class="day-card' + (isOpen ? " open" : "") + '" data-key="' + key + '">';
+      html += '  <div class="day-head" data-toggle="' + key + '">';
+      html += '    <div class="day-date"><span class="dow">' + DOW_NAMES[dow] + '</span><span class="dom num">' + d + '</span></div>';
+      html += '    <div class="day-info">' + (dayEntries.length
+          ? '<span class="count">' + dayEntries.length + (dayEntries.length === 1 ? " spend" : " spends") + '</span>'
+          : '<span class="count empty">No spends</span>') + '</div>';
+      html += '    <div class="day-total num' + (dayTotal === 0 ? " zero" : "") + '">' + fmt(dayTotal) + '</div>';
+      html += '    <div class="chev">&#9656;</div>';
+      html += '  </div>';
+      html += '  <div class="day-body">';
+      html += renderEntries(dayEntries);
+      html += renderAddForm(key);
+      html += '  </div>';
+      html += '</div>';
+    }
+    elDayList.innerHTML = html;
+    bindDayEvents();
+  }
+
+  function renderEntries(list) {
+    if (!list.length) return "";
+    return list.map(function (e) {
+      var info = catInfo(e.category);
+      var dotColor = info ? info.color : "transparent";
+      var metaParts = [];
+      if (info) metaParts.push(info.label);
+      if (e.added_by) metaParts.push(escapeHtml(e.added_by));
+      return '<div class="entry-row" data-id="' + e.id + '">' +
+        '<span class="entry-cat-dot" style="background:' + dotColor + '"></span>' +
+        '<div class="entry-desc"><div class="d">' + escapeHtml(e.description) + '</div>' +
+        '<div class="meta">' + metaParts.join(" · ") + '</div></div>' +
+        '<div class="entry-amt num">' + fmt(e.amount) + '</div>' +
+        '<button class="entry-del" data-del="' + e.id + '" title="Delete">&#10005;</button>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderAddForm(key) {
+    var opts = '<option value="">No category</option>' + CATS.map(function (c) {
+      return '<option value="' + c.id + '">' + c.label + '</option>';
+    }).join("");
+    return '<form class="add-form" data-add="' + key + '">' +
+      '<div class="row"><input type="text" name="description" placeholder="What did you spend on?" maxlength="120" required></div>' +
+      '<div class="row">' +
+      '<input type="number" name="amount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal" required>' +
+      '<select name="category">' + opts + '</select>' +
+      '<button type="submit">Add</button>' +
+      '</div>' +
+      '<div class="form-err"></div>' +
+      '</form>';
+  }
+
+  function bindDayEvents() {
+    elDayList.querySelectorAll("[data-toggle]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var key = el.getAttribute("data-toggle");
+        openDay = (openDay === key) ? null : key;
+        render();
+      });
+    });
+    elDayList.querySelectorAll("[data-add]").forEach(function (form) {
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var key = form.getAttribute("data-add");
+        var desc = form.description.value.trim();
+        var amount = parseFloat(form.amount.value);
+        var category = form.category.value || null;
+        var errEl = form.querySelector(".form-err");
+        errEl.textContent = "";
+        if (!desc) { errEl.textContent = "Add a short description."; return; }
+        if (!isFinite(amount) || amount <= 0) { errEl.textContent = "Enter an amount greater than 0."; return; }
+        addEntry(key, desc, amount, category, form, errEl);
+      });
+    });
+    elDayList.querySelectorAll("[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        deleteEntry(btn.getAttribute("data-del"));
+      });
+    });
+  }
+
+  function addEntry(key, description, amount, category, form, errEl) {
+    var btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    sb.from("entries").insert({
+      date: key,
+      description: description,
+      amount: Math.round(amount * 100) / 100,
+      category: category,
+      added_by: myName() || null
+    }).then(function (res) {
+      btn.disabled = false;
+      if (res.error) { errEl.textContent = "Couldn't save — try again."; return; }
+      form.description.value = "";
+      form.amount.value = "";
+      form.category.value = "";
+      loadEntries();
+    });
+  }
+
+  function deleteEntry(id) {
+    sb.from("entries").delete().eq("id", id).then(function () { loadEntries(); });
+  }
+
+  function setSyncNote(text, isErr) {
+    elSyncNote.textContent = text || "";
+    elSyncNote.className = "sync-note" + (isErr ? " err" : "");
+  }
+
+  function loadEntries() {
+    sb.from("entries").select("*").order("created_at", { ascending: true }).then(function (res) {
+      if (res.error) {
+        dbError = res.error;
+        setSyncNote("Can't reach the shared ledger right now.", true);
+        render();
+        return;
+      }
+      dbReady = true;
+      entries = (res.data || []).map(function (row) {
+        return {
+          id: row.id,
+          date: row.date,
+          description: row.description || "",
+          amount: typeof row.amount === "number" ? row.amount : parseFloat(row.amount) || 0,
+          category: row.category || null,
+          added_by: row.added_by || null,
+          created_at_ms: row.created_at ? new Date(row.created_at).getTime() : 0
+        };
+      });
+      setSyncNote("");
+      render();
+    });
+  }
+
+  function subscribeRealtime() {
+    try {
+      sb.channel("entries-changes")
+        .on("postgres_changes", { event: "*", schema: "public", table: "entries" }, function () {
+          loadEntries();
+        })
+        .subscribe();
+    } catch (e) {}
+  }
+
+  initLock();
+
+})();
+</script>
+</body>
+</html>
