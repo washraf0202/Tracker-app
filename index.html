@@ -37,6 +37,8 @@
     line-height: 1.45;
   }
   .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 80px; }
+  #masthead-wrap { padding-bottom: 0; }
+  #app { padding-top: 0; }
   h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; margin: 0; }
   .num { font-variant-numeric: tabular-nums; }
 
@@ -174,7 +176,7 @@
     </form>
   </div>
 </div>
-<div class="wrap" id="app">
+<div class="wrap" id="masthead-wrap">
   <div class="masthead">
     <div class="view-switcher">
       <button type="button" class="view-btn" id="viewBtn"><span id="viewTitle">🧾 The Ledger</span><span class="caret">▼</span></button>
@@ -184,7 +186,8 @@
       </div>
     </div>
   </div>
-
+</div>
+<div class="wrap" id="app">
   <div class="name-bar">
     <label for="nameInput">Your name</label>
     <input id="nameInput" type="text" maxlength="40" placeholder="e.g. Waqar">
