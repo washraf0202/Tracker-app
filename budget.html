@@ -390,7 +390,7 @@
 
   function initLock() {
     var unlocked = false;
-    try { unlocked = localStorage.getItem("ledger_unlocked") === "yes"; } catch (e) {}
+    try { unlocked = localStorage.getItem("tracker_demo_unlocked") === "yes"; } catch (e) {}
     if (unlocked) { startApp(); return; }
 
     var form = document.getElementById("lockForm");
@@ -401,7 +401,7 @@
       err.textContent = "";
       sha256Hex(input.value).then(function (hash) {
         if (hash === PASSCODE_HASH) {
-          try { localStorage.setItem("ledger_unlocked", "yes"); } catch (e) {}
+          try { localStorage.setItem("tracker_demo_unlocked", "yes"); } catch (e) {}
           startApp();
         } else {
           err.textContent = "Wrong passcode — try again.";

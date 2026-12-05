@@ -238,7 +238,7 @@
 
   function initLock() {
     var unlocked = false;
-    try { unlocked = localStorage.getItem("ledger_unlocked") === "yes"; } catch (e) {}
+    try { unlocked = localStorage.getItem("tracker_demo_unlocked") === "yes"; } catch (e) {}
     if (unlocked) { startApp(); return; }
 
     var form = document.getElementById("lockForm");
@@ -249,7 +249,7 @@
       err.textContent = "";
       sha256Hex(input.value).then(function (hash) {
         if (hash === PASSCODE_HASH) {
-          try { localStorage.setItem("ledger_unlocked", "yes"); } catch (e) {}
+          try { localStorage.setItem("tracker_demo_unlocked", "yes"); } catch (e) {}
           startApp();
         } else {
           err.textContent = "Wrong passcode — try again.";
@@ -283,7 +283,7 @@
     }
 
     function setView(view) {
-      try { localStorage.setItem("ledger_view", view); } catch (e) {}
+      try { localStorage.setItem("tracker_demo_view", view); } catch (e) {}
       titleEl.textContent = view === "budget" ? "💷 The Budget" : "🧾 The Ledger";
       menu.querySelectorAll("button[data-view]").forEach(function (b) {
         b.classList.toggle("active", b.getAttribute("data-view") === view);
@@ -315,7 +315,7 @@
     });
 
     var startView = "ledger";
-    try { startView = localStorage.getItem("ledger_view") || "ledger"; } catch (e) {}
+    try { startView = localStorage.getItem("tracker_demo_view") || "ledger"; } catch (e) {}
     setView(startView);
   }
 
@@ -361,12 +361,12 @@
   var elNameInput = document.getElementById("nameInput");
   var elNameSaved = document.getElementById("nameSaved");
 
-  try { elNameInput.value = localStorage.getItem("ledger_name") || ""; } catch (e) {}
+  try { elNameInput.value = localStorage.getItem("tracker_demo_name") || ""; } catch (e) {}
   var nameSaveTimer = null;
   elNameInput.addEventListener("input", function () {
     clearTimeout(nameSaveTimer);
     nameSaveTimer = setTimeout(function () {
-      try { localStorage.setItem("ledger_name", elNameInput.value.trim()); } catch (e) {}
+      try { localStorage.setItem("tracker_demo_name", elNameInput.value.trim()); } catch (e) {}
       elNameSaved.classList.add("show");
       setTimeout(function () { elNameSaved.classList.remove("show"); }, 1200);
     }, 400);
